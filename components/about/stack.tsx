@@ -1,9 +1,11 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { stack, type StackChip } from "@/lib/content";
+import { useReducedMotion } from "@/lib/motion";
 
 type Chip = StackChip;
 
@@ -28,10 +30,13 @@ export function Stack(): ReactNode {
   // Physics starts only once the box is near the viewport and pauses while
   // it is off screen, so it never competes with page load.
   const [started, setStarted] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const interactive = started && !reducedMotion;
+  const [arenaHeight, setArenaHeight] = useState(0);
   const visibleRef = useRef(false);
 
   useEffect(() => {
-    const container = containerRef.current;
+    const container = measureRef.current;
     if (!container) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -47,7 +52,7 @@ export function Stack(): ReactNode {
   useEffect(() => {
     const container = containerRef.current;
     const measure = measureRef.current;
-    if (!started || !container || !measure) return;
+    if (!interactive || !container || !measure) return;
 
     let cancelled = false;
     let cleanup: (() => void) | undefined;
@@ -75,6 +80,10 @@ export function Stack(): ReactNode {
 
       let width = container.clientWidth;
       let height = container.clientHeight;
+      const area = dims.reduce((total, dim) => total + dim.w * dim.h, 0);
+      const heightForWidth = (w: number): number =>
+        Math.ceil((area / Math.max(200, w - WALL_PAD * 2)) * 1.8 + 64);
+      setArenaHeight(heightForWidth(width));
 
       const engine = Engine.create();
       engine.gravity.y = 1;
@@ -193,6 +202,7 @@ export function Stack(): ReactNode {
         });
         width = newW;
         height = newH;
+        setArenaHeight(heightForWidth(newW));
       };
       const ro = new ResizeObserver(onResize);
       ro.observe(container);
@@ -210,7 +220,7 @@ export function Stack(): ReactNode {
       cancelled = true;
       cleanup?.();
     };
-  }, [resetKey, started]);
+  }, [resetKey, interactive]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -220,34 +230,43 @@ export function Stack(): ReactNode {
         </h2>
       </div>
 
-      <div className="border-foreground/5 bg-foreground/2 dark:bg-foreground/5 relative h-40 overflow-hidden rounded-4xl border sm:h-64">
-        <button
-          type="button"
-          onClick={() => setResetKey((k) => k + 1)}
-          aria-label="Reiniciar stack"
-          className="focus-ring border-foreground/8 bg-background text-foreground/70 hover:text-foreground absolute top-3 right-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors"
-        >
-          <RotateCcw
-            className="h-4 w-4"
-            strokeWidth={2.25}
-            aria-hidden="true"
-          />
-        </button>
+      <div
+        className="border-foreground/5 bg-foreground/2 dark:bg-foreground/5 relative overflow-hidden rounded-4xl border"
+        style={{ minHeight: interactive ? arenaHeight || 640 : undefined }}
+      >
+        {interactive && (
+          <button
+            type="button"
+            onClick={() => setResetKey((k) => k + 1)}
+            aria-label="Reiniciar stack"
+            className="focus-ring border-foreground/8 bg-background text-foreground/70 hover:text-foreground absolute top-3 right-3 z-20 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border transition-colors"
+          >
+            <RotateCcw
+              className="h-4 w-4"
+              strokeWidth={2.25}
+              aria-hidden="true"
+            />
+          </button>
+        )}
 
         <div
           ref={measureRef}
-          aria-hidden="true"
-          className="pointer-events-none invisible absolute top-0 left-0 flex flex-wrap gap-2"
+          role="list"
+          aria-label="Tecnologías del stack"
+          className={`pointer-events-none flex flex-wrap gap-2 p-4 ${interactive ? "invisible" : ""}`}
         >
           {CHIPS.map((chip) => (
-            <ChipPill key={`m-${chip.label}`} chip={chip} />
+            <div role="listitem" key={`m-${chip.label}`}>
+              <ChipPill chip={chip} />
+            </div>
           ))}
         </div>
 
         <div
           ref={containerRef}
-          className="absolute inset-0 cursor-grab select-none"
-          style={{ touchAction: "none" }}
+          aria-hidden="true"
+          className={`absolute inset-0 cursor-grab select-none ${interactive ? "" : "hidden"}`}
+          style={{ touchAction: "pan-y" }}
         >
           {CHIPS.map((chip, i) => (
             <div
@@ -263,6 +282,13 @@ export function Stack(): ReactNode {
             </div>
           ))}
         </div>
+        {interactive && (
+          <ul className="sr-only" aria-label="Tecnologías del stack">
+            {CHIPS.map((chip) => (
+              <li key={chip.label}>{chip.label}</li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
@@ -271,7 +297,7 @@ export function Stack(): ReactNode {
 function ChipPill({ chip }: { chip: Chip }): ReactNode {
   return (
     <div
-      className="dark:ring-1 dark:ring-white/15 inline-flex items-center gap-2 p-1 pr-2 text-[15px] font-medium tracking-tight sm:text-[16px]"
+      className="inline-flex shrink-0 items-center gap-2 p-1 pr-2 text-[15px] font-medium tracking-tight whitespace-nowrap sm:text-[16px] dark:ring-1 dark:ring-white/15"
       style={{
         backgroundColor: chip.bg,
         color: chip.fg,
@@ -283,11 +309,12 @@ function ChipPill({ chip }: { chip: Chip }): ReactNode {
         style={{ borderRadius: `${ICON_RADIUS}px` }}
         aria-hidden="true"
       >
-        <img
-          src={chip.iconUrl ?? `https://cdn.simpleicons.org/${chip.slug}`}
+        <Image
+          src={chip.iconUrl ?? `/brand/stack/${chip.slug}.svg`}
           alt=""
           width={18}
           height={18}
+          sizes="20px"
           className="h-5 w-5"
           draggable={false}
         />
