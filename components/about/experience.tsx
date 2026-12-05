@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 
 import { experience, type ExperienceEntry } from "@/lib/content";
+import { OrganizationLogo } from "@/components/about/organization-logo";
 
 type Entry = ExperienceEntry;
 
@@ -48,14 +49,19 @@ export function Experience(): ReactNode {
                 className="bg-background border-foreground/5 flex items-center gap-4 rounded-3xl border p-2"
                 style={{ minHeight: ROW_HEIGHT }}
               >
-                <CompanyLogo entry={entry} />
+                <OrganizationLogo mark={entry.mark} />
                 <div className="flex min-w-0 flex-col">
                   <span className="text-foreground text-[17px] font-semibold tracking-tight sm:text-[18px]">
                     {entry.company}
                   </span>
                   <span className="text-foreground/65 mt-0.5 text-[14px] tracking-tight sm:text-[15px]">
                     {entry.role}
-                    <span className="text-foreground/30 mx-2" aria-hidden="true">•</span>
+                    <span
+                      className="text-foreground/30 mx-2"
+                      aria-hidden="true"
+                    >
+                      •
+                    </span>
                     <span className="text-foreground/65">{entry.period}</span>
                   </span>
                 </div>
@@ -110,20 +116,5 @@ export function Experience(): ReactNode {
         )}
       </div>
     </div>
-  );
-}
-
-function CompanyLogo({ entry }: { entry: Entry }): ReactNode {
-  const initials = entry.initial ?? entry.company.charAt(0);
-  return (
-    <span
-      className="ring-foreground/8 inline-flex h-12 w-12 shrink-0 items-center justify-center ring-1 dark:ring-white/10"
-      aria-hidden="true"
-      style={{ borderRadius: 14, backgroundColor: entry.brand }}
-    >
-      <span className="text-[18px] font-semibold tracking-tight text-white">
-        {initials}
-      </span>
-    </span>
   );
 }

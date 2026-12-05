@@ -31,12 +31,19 @@ export const about = {
   ],
 } as const;
 
+export type OrganizationMark =
+  | "averyn"
+  | "abis"
+  | "sicap"
+  | "daniel"
+  | "upc"
+  | "oracle";
+
 export type ExperienceEntry = {
   company: string;
   role: string;
   period: string;
-  initial?: string;
-  brand: string;
+  mark: OrganizationMark;
 };
 
 export const experience: ExperienceEntry[] = [
@@ -44,32 +51,31 @@ export const experience: ExperienceEntry[] = [
     company: "Averyn",
     role: "Project Lead & Full Stack",
     period: "Jul 2026 – Actual",
-    brand: "#1F6FEB",
+    mark: "averyn",
   },
   {
     company: "ABIS-UPC",
     role: "Project Lead & Full Stack",
     period: "2026",
-    brand: "#0D1117",
+    mark: "abis",
   },
   {
     company: "SICAP",
     role: "Full Stack Developer",
     period: "Dic 2025 – Actual",
-    brand: "#E5484D",
+    mark: "sicap",
   },
   {
     company: "Freelance",
     role: "Software Developer",
     period: "2022 – Actual",
-    brand: "#0AA36B",
+    mark: "daniel",
   },
   {
     company: "Universidad Popular del Cesar",
     role: "Mentor de pares",
     period: "Oct 2026 – Actual",
-    initial: "U",
-    brand: "#2F5D3A",
+    mark: "upc",
   },
 ];
 
@@ -77,6 +83,7 @@ export type EducationEntry = {
   school: string;
   degree: string;
   period: string;
+  mark: OrganizationMark;
 };
 
 export const education: EducationEntry[] = [
@@ -84,23 +91,36 @@ export const education: EducationEntry[] = [
     school: "Universidad Popular del Cesar",
     degree: "Ingeniería de Sistemas · 6.º semestre",
     period: "2023 – Actual",
+    mark: "upc",
   },
   {
     school: "Oracle Academy",
     degree: "Database Foundations · Database Programming with SQL",
     period: "2026",
+    mark: "oracle",
   },
 ];
 
 export const skills = [
-  "Backend & APIs REST",
+  "Full-Stack Development",
   "Arquitectura de software",
+  "Backend & APIs REST",
+  "Frontend & SSR",
+  "DDD & Arquitectura modular",
+  "Microservicios & EDA",
+  "Integración de sistemas",
   "Diseño de bases de datos",
-  "Microservicios",
+  "Data Engineering & BI",
+  "Cloud & DevOps",
+  "Docker & Linux",
   "Caching & rendimiento",
+  "Seguridad de aplicaciones",
   "Biometría & OCR",
-  "IoT",
+  "Computer Vision",
+  "IoT & Hardware Integration",
   "Desarrollo con agentes de IA",
+  "Automatización de procesos",
+  "UI/UX & Design Systems",
   "SDD · C4 · ADRs",
 ] as const;
 

@@ -7,20 +7,20 @@ const SKILLS = skills;
 export function Skills(): ReactNode {
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
+      <h2 className="text-foreground text-[15px] font-semibold tracking-tight">
         Qué hago
       </h2>
-      <div className="rounded-4xl border border-foreground/5 bg-foreground/2 p-2 sm:p-4 dark:bg-foreground/5">
-        <div className="flex flex-wrap gap-3">
+      <div className="border-foreground/5 bg-foreground/2 dark:bg-foreground/5 rounded-4xl border p-2 sm:p-4">
+        <ul className="flex flex-wrap gap-3">
           {SKILLS.map((skill) => (
-            <span
+            <li
               key={skill}
-              className="rounded-full border border-foreground/8 bg-background px-4 py-2 text-[14px] tracking-tight text-foreground/85 sm:text-[15px]"
+              className="border-foreground/8 bg-background text-foreground/85 max-w-full rounded-full border px-4 py-2 text-[14px] tracking-tight sm:text-[15px]"
             >
               {skill}
-            </span>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </div>
   );
