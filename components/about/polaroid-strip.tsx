@@ -1,90 +1,162 @@
 "use client";
 
-import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
-import { useRef, type ReactNode } from "react";
-
+import { motion, useMotionValue, useSpring } from "motion/react";
+import { useRef, useState, type ReactNode } from "react";
 import { DottedPattern } from "@/components/ui/dotted-pattern";
+import { journeyCards, type JourneyCard } from "@/lib/journey";
+import { useReducedMotion } from "@/lib/motion";
+import { JourneyCardArt } from "./journey-card-art";
+import styles from "./journey-cards.module.css";
 
-type Polaroid = {
-  id: string;
-  rotate: number;
-};
-
-const PHOTOS: Polaroid[] = [
-  { id: "a", rotate: -8 },
-  { id: "b", rotate: 6 },
-  { id: "c", rotate: -4 },
-  { id: "d", rotate: 7 },
-  { id: "e", rotate: -6 },
-  { id: "f", rotate: 5 },
-];
-
-const EASE = [0.22, 1, 0.36, 1] as const;
-
-function PolaroidCard({
-  photo,
-  index,
+function CollectionCard({
+  card,
+  selected,
+  onSelect,
 }: {
-  photo: Polaroid;
-  index: number;
+  card: JourneyCard;
+  selected: boolean;
+  onSelect: () => void;
 }): ReactNode {
-  const ref = useRef<HTMLDivElement | null>(null);
+  const ref = useRef<HTMLButtonElement>(null);
+  const reduce = useReducedMotion();
+  const [hovered, setHovered] = useState(false);
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
+  // Original card spring, with smaller travel for a more restrained collection.
   const sx = useSpring(mx, { stiffness: 220, damping: 18, mass: 0.6 });
   const sy = useSpring(my, { stiffness: 220, damping: 18, mass: 0.6 });
-  const tx = useTransform(sx, (v) => `${v}px`);
-  const ty = useTransform(sy, (v) => `${v}px`);
-
-  const handleMove = (e: React.PointerEvent<HTMLDivElement>): void => {
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const dx = e.clientX - cx;
-    const dy = e.clientY - cy;
-    const max = 18;
-    const k = 0.25;
-    mx.set(Math.max(-max, Math.min(max, dx * k)));
-    my.set(Math.max(-max, Math.min(max, dy * k)));
-  };
-
-  const handleLeave = (): void => {
+  const revealed = selected || hovered;
+  const leave = (): void => {
+    setHovered(false);
     mx.set(0);
     my.set(0);
   };
 
   return (
-    <motion.div
-      ref={ref}
-      onPointerMove={handleMove}
-      onPointerLeave={handleLeave}
-      initial={{ opacity: 0, y: -120, filter: "blur(18px)", rotate: photo.rotate }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)", rotate: photo.rotate }}
-      transition={{
-        duration: 0.9,
-        delay: 0.05 + index * 0.08,
-        ease: EASE,
-      }}
-      style={{
-        x: tx,
-        y: ty,
-        rotate: photo.rotate,
-      }}
-      className="relative aspect-[3/4] w-[clamp(6rem,11vw,9rem)] shrink-0 overflow-hidden rounded-2xl border-6 border-neutral-300/40 bg-white p-1.5 dark:border-white/15 dark:bg-neutral-900"
-    >
-      <DottedPattern className="relative h-full w-full overflow-hidden rounded-xl" />
-    </motion.div>
+    <li className={styles.item} data-highlighted={revealed}>
+      <motion.div style={{ x: reduce ? 0 : sx, y: reduce ? 0 : sy }}>
+        <button
+          ref={ref}
+          type="button"
+          className={styles.card}
+          style={{ rotate: `${revealed ? 0 : card.rotation}deg` }}
+          data-revealed={revealed}
+          aria-pressed={selected}
+          aria-describedby={`journey-description-${card.id}`}
+          onClick={onSelect}
+          onPointerEnter={(event) => {
+            if (
+              event.pointerType === "mouse" &&
+              window.matchMedia("(hover: hover) and (pointer: fine)").matches
+            )
+              setHovered(true);
+          }}
+          onPointerMove={(event) => {
+            if (reduce || event.pointerType !== "mouse") return;
+            const rect = ref.current?.getBoundingClientRect();
+            if (!rect) return;
+            mx.set(
+              Math.max(
+                -5,
+                Math.min(5, (event.clientX - rect.left - rect.width / 2) * 0.08)
+              )
+            );
+            my.set(
+              Math.max(
+                -5,
+                Math.min(5, (event.clientY - rect.top - rect.height / 2) * 0.08)
+              )
+            );
+          }}
+          onPointerLeave={leave}
+          onPointerCancel={leave}
+          onBlur={leave}
+        >
+          <span className="sr-only">
+            {card.number}. {card.title}. {card.subtitle}
+          </span>
+          <span className={styles.flipper}>
+            <span className={styles.back} aria-hidden={revealed}>
+              <DottedPattern className={styles.pattern ?? ""} />
+              <span className={styles.backNumber}>{card.number}</span>
+              <span className={styles.backSignature}>DT — Collection 01</span>
+            </span>
+            <JourneyCardArt card={card} revealed={revealed} />
+          </span>
+        </button>
+      </motion.div>
+      <span id={`journey-description-${card.id}`} className="sr-only">
+        {card.description}
+        {card.status ? ` ${card.status}.` : ""}
+      </span>
+    </li>
   );
 }
 
 export function PolaroidStrip(): ReactNode {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = journeyCards.find((card) => card.id === selectedId);
   return (
-    <div className="flex flex-wrap w-full items-start justify-center gap-1 px-4 sm:gap-1.5 sm:px-8">
-      {PHOTOS.map((photo, i) => (
-        <PolaroidCard key={photo.id} photo={photo} index={i} />
-      ))}
+    <div
+      className={styles.collection}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setSelectedId(null);
+      }}
+    >
+      <div className={styles.scroll} data-lenis-prevent-wheel>
+        <ul className={styles.deck} aria-label="Six cards, one journey">
+          {journeyCards.map((card) => (
+            <CollectionCard
+              key={card.id}
+              card={card}
+              selected={selectedId === card.id}
+              onSelect={() =>
+                setSelectedId((current) =>
+                  current === card.id ? null : card.id
+                )
+              }
+            />
+          ))}
+        </ul>
+      </div>
+      <div className={styles.caption}>
+        <div className={styles.captionHeading}>
+          <h2>Six cards, one journey.</h2>
+          <span className={styles.collectionNumber}>
+            Collection 01 / 06 piezas
+          </span>
+        </div>
+        <div className={styles.descriptionGrid}>
+          <p
+            className={styles.introduction}
+            data-visible={!selected}
+            aria-hidden={!!selected}
+          >
+            Seis fragmentos de mi historia como desarrollador.
+            <br />
+            Pulsa una carta para descubrirlos.
+          </p>
+          {journeyCards.map((card) => (
+            <div
+              key={card.id}
+              className={styles.description}
+              data-visible={selectedId === card.id}
+              aria-hidden={selectedId !== card.id}
+            >
+              <span className={styles.descriptionTitle}>
+                {card.number} — {card.title}
+                {card.status ? ` · ${card.status}` : ""}
+              </span>
+              <p>{card.description}</p>
+            </div>
+          ))}
+        </div>
+        <span role="status" className="sr-only">
+          {selected
+            ? `${selected.title}. ${selected.description}${selected.status ? ` ${selected.status}.` : ""}`
+            : "Ninguna carta seleccionada."}
+        </span>
+      </div>
     </div>
   );
 }
